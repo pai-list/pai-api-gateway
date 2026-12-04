@@ -69,25 +69,32 @@ app.use('*', async (c, next) => {
   await next();
 });
 
+export function isAllowedOrigin(origin: string): boolean {
+  if (origin === 'http://localhost:3000' || origin === 'http://localhost:8787') {
+    return true;
+  }
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol !== 'https:' || parsed.port !== '') {
+      return false;
+    }
+    return (
+      parsed.hostname === 'axiomid.app' ||
+      (parsed.hostname.endsWith('.axiomid.app') && parsed.hostname.length > '.axiomid.app'.length)
+    );
+  } catch {
+    return false;
+  }
+}
+
 // CORS - Origin check
 app.use('*', async (c, next) => {
   const origin = c.req.header('origin');
-  const allowedOrigins = [
-    'https://axiomid.app',
-    'https://*.axiomid.app',
-    'http://localhost:3000',
-    'http://localhost:8787',
-  ];
-  
-  const isAllowed = origin && (
-    allowedOrigins.includes(origin) ||
-    allowedOrigins.some(o => o.includes('*') && new RegExp('^' + o.replace(/\*/g, '.*').replace(/\./g, '\\.') + '$').test(origin || ''))
-  );
-  
-  if (origin && !isAllowed) {
+
+  if (origin && !isAllowedOrigin(origin)) {
     return new Response(null, { status: 403 });
   }
-  
+
   await next();
 });
 
@@ -162,25 +169,6 @@ protectedRoutes.route('/skills', skillsRoutes);
 protectedRoutes.route('/payments', paymentsRoutes);
 
 // AIP DID Auth routes (for agent heartbeat, etc.)
-const aipRoutes = new Hono();
-
-// AIP Auth middleware (for DID-based auth)
-import { createAIPAuthMiddleware } from './middleware/aip-auth';
-
-const aipAuthMiddleware = createAIPAuthMiddleware({
-  excludePaths: ['/api/v1/agents/heartbeat', '/health', '/api/v1/auth'],
-  didResolver: async (did: string) => {
-    // In production: resolve from TrustChain/DID Registry
-    if (did.startsWith('did:axiomid:pi:')) {
-      return {
-        publicKey: 'mock_public_key_base64', // In production: resolve from TrustChain
-        metadata: { trustScore: 85, capabilities: ['pi-transfer', 'text-analysis'] }
-      };
-    }
-    return null;
-  },
-});
-
 const aipRoutes = new Hono();
 aipRoutes.use('*', (async (c: any, next: () => Promise<void>) => {
   const aipAuth = createAIPAuthMiddleware({
