@@ -35,11 +35,24 @@ describe('axiomid-subdomain-redirect worker', () => {
     const fetchSpy = vi.fn().mockImplementation(async () => new Response('origin', { status: 200 }));
     vi.stubGlobal('fetch', fetchSpy);
 
-    for (const host of ['axiomid.app', 'docs.axiomid.app', 'api.axiomid.app', 'skills.axiomid.app', 'piverify.axiomid.app']) {
+    for (const host of [
+      'axiomid.app',
+      'docs.axiomid.app',
+      'api.axiomid.app',
+      'skills.axiomid.app',
+      'piverify.axiomid.app',
+      'eve.axiomid.app',
+      'reset.axiomid.app',
+      'site.axiomid.app',
+      'agency.axiomid.app',
+      'trade.axiomid.app',
+      'travel.axiomid.app',
+      'card.axiomid.app',
+    ]) {
       const res = await worker.fetch(makeRequest(`https://${host}/health`));
       expect(res.status).toBe(200);
     }
-    expect(fetchSpy).toHaveBeenCalledTimes(5);
+    expect(fetchSpy).toHaveBeenCalledTimes(12);
   });
 
   it('preserves pathname and query parameters on alias redirects (301)', async () => {
