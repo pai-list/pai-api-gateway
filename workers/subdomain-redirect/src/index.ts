@@ -12,8 +12,8 @@ const VALID_SUBDOMAIN = /^[a-z0-9][a-z0-9-]{2,29}$/;
 // Real proxied apps — must reach origin, never redirect.
 // Source of truth: pai-docs/docs/protocols/edge-deployment.md (subdomain registry).
 const PASSTHROUGH_SUBDOMAINS = new Set([
-  // Consumer products
-  "www", "gspace",
+  // Consumer products & live Vercel apps
+  "www", "gspace", "eve", "reset", "site", "agency", "trade", "travel", "card",
   // Protocol & infrastructure services backed by dedicated origins/workers
   "docs", "openid", "api", "aip", "auth", "earn", "ppp", "mcp",
   "memory", "skills", "agdp", "mail", "harness", "learn", "index",
