@@ -73,11 +73,12 @@ describe('axiomid-subdomain-redirect worker', () => {
       'trade.axiomid.app',
       'travel.axiomid.app',
       'card.axiomid.app',
+      'camera.axiomid.app',
     ]) {
       const res = await worker.fetch(makeRequest(`https://${host}/health`));
       expect(res.status).toBe(200);
     }
-    expect(fetchSpy).toHaveBeenCalledTimes(12);
+    expect(fetchSpy).toHaveBeenCalledTimes(13);
   });
 
   it('preserves pathname and query parameters on alias redirects (301)', async () => {
