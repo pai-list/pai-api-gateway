@@ -55,10 +55,6 @@ async function handleRequest(request: Request): Promise<Response> {
     return fetch(request);
   }
 
-  if (request.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: CORS_HEADERS });
-  }
-
   const url = new URL(request.url);
   const hostname = url.hostname;
 
@@ -75,9 +71,14 @@ async function handleRequest(request: Request): Promise<Response> {
 
   const subdomain = parts[0].toLowerCase();
 
-  // Real proxied apps must reach their origin (Vercel) untouched
+  // Real proxied apps must reach their origin (Vercel/Workers) untouched —
+  // including CORS preflight OPTIONS requests with POST/Authorization headers.
   if (PASSTHROUGH_SUBDOMAINS.has(subdomain)) {
     return fetch(request);
+  }
+
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
 
   if (Object.prototype.hasOwnProperty.call(SUBDOMAIN_REDIRECTS, subdomain)) {

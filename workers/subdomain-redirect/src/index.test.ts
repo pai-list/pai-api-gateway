@@ -13,10 +13,35 @@ describe('axiomid-subdomain-redirect worker', () => {
     vi.restoreAllMocks();
   });
 
-  it('responds 204 with CORS headers on OPTIONS preflight', async () => {
+  it('responds 204 with CORS headers on OPTIONS preflight for vanity/alias redirect subdomains', async () => {
     const res = await worker.fetch(makeRequest('https://amrikyy.axiomid.app/', { method: 'OPTIONS' }));
     expect(res.status).toBe(204);
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
+
+    const aliasRes = await worker.fetch(makeRequest('https://jobs.axiomid.app/bounties', { method: 'OPTIONS' }));
+    expect(aliasRes.status).toBe(204);
+    expect(aliasRes.headers.get('Access-Control-Allow-Origin')).toBe('*');
+  });
+
+  it('passes through OPTIONS preflight to origin for apex and passthrough app/API subdomains', async () => {
+    const upstream = new Response(null, {
+      status: 204,
+      headers: { 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' },
+    });
+    const fetchSpy = vi.fn().mockResolvedValue(upstream);
+    vi.stubGlobal('fetch', fetchSpy);
+
+    for (const host of ['axiomid.app', 'api.axiomid.app', 'skills.axiomid.app', 'mcp.axiomid.app', 'piverify.axiomid.app']) {
+      const res = await worker.fetch(
+        makeRequest(`https://${host}/v1/test`, {
+          method: 'OPTIONS',
+          headers: { 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'Authorization' },
+        }),
+      );
+      expect(res).toBe(upstream);
+      expect(res.headers.get('Access-Control-Allow-Headers')).toContain('Authorization');
+    }
+    expect(fetchSpy).toHaveBeenCalledTimes(5);
   });
 
   it('passes through WebSocket upgrades to origin fetch', async () => {
