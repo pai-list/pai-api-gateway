@@ -66,6 +66,7 @@ describe('axiomid-subdomain-redirect worker', () => {
       'api.axiomid.app',
       'skills.axiomid.app',
       'piverify.axiomid.app',
+      'pai.axiomid.app',
       'eve.axiomid.app',
       'reset.axiomid.app',
       'site.axiomid.app',
@@ -78,7 +79,7 @@ describe('axiomid-subdomain-redirect worker', () => {
       const res = await worker.fetch(makeRequest(`https://${host}/health`));
       expect(res.status).toBe(200);
     }
-    expect(fetchSpy).toHaveBeenCalledTimes(13);
+    expect(fetchSpy).toHaveBeenCalledTimes(14);
   });
 
   it('preserves pathname and query parameters on alias redirects (301)', async () => {
