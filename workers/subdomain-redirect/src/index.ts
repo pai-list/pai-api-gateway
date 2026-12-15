@@ -13,7 +13,7 @@ const VALID_SUBDOMAIN = /^[a-z0-9][a-z0-9-]{2,29}$/;
 // Source of truth: pai-docs/docs/protocols/edge-deployment.md (subdomain registry).
 const PASSTHROUGH_SUBDOMAINS = new Set([
   // Consumer products & live Vercel apps
-  "www", "gspace", "eve", "reset", "site", "agency", "trade", "travel", "card",
+  "www", "gspace", "eve", "reset", "site", "agency", "trade", "travel", "card", "camera",
   // Protocol & infrastructure services backed by dedicated origins/workers
   "docs", "openid", "api", "aip", "auth", "earn", "ppp", "mcp",
   "memory", "skills", "agdp", "mail", "harness", "learn", "index",
