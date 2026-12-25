@@ -214,4 +214,5 @@ app.onError((err, c) => {
 });
 
 export default app;
+export { RateLimiter, RateLimiterSQLite } from './middleware/rate-limit';
 export type { Env } from './types';

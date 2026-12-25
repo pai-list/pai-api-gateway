@@ -9,6 +9,10 @@
       {
         "name": "RATE_LIMITER",
         "class_name": "RateLimiter"
+      },
+      {
+        "name": "RATE_LIMITER_SQLITE",
+        "class_name": "RateLimiterSQLite"
       }
     ]
   },
@@ -38,10 +42,20 @@
     "RATE_LIMIT_WINDOW_MS": "60000",
     "CACHE_TTL_SECONDS": "300"
   },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
   "migrations": [
     {
       "tag": "v1",
       "new_classes": ["RateLimiter"]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["RateLimiterSQLite"]
     }
   ],
   "routes": [
