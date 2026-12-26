@@ -10,19 +10,7 @@
  * - https://blog.cloudflare.com/durable-objects-in-dynamic-workers/
  */
 
-import { MiddlewareHandler, Context } from 'hono';
-import { RateLimitInfo, RateLimitConfig, RATE_LIMIT_TIERS, Tier } from '../types';
-import { RateLimitError } from '../types';
-
-export interface RateLimiterDO {
-  // Token bucket operations
-  consume(key: string, tokens?: number): Promise<{ allowed: boolean; remaining: number; resetAt: number; retryAfter?: number }>;
-  refill(key: string, tokens: number): Promise<void>;
-  getState(key: string): Promise<{ tokens: number; lastRefill: number; capacity: number; refillRate: number } | null>;
-  reset(key: string): Promise<void>;
-  // Batch operations for efficiency
-  consumeBatch(keys: string[], tokens?: number): Promise<Map<string, { allowed: boolean; remaining: number; resetAt: number }>>;
-}
+import type { Context } from 'hono';
 
 export interface RateLimiterState {
   tokens: number;
@@ -104,44 +92,43 @@ export class RateLimiter implements RateLimiterDO {
   }
 
   async consume(key: string, tokens = 1): Promise<{ allowed: boolean; remaining: number; resetAt: number; retryAfter?: number }> {
-    const now = Date.now();
-    const storageKey = `ratelimit:${key}`;
-    
+    const storageKey = `bucket:${key}`;
+
     // Get current state
-    let state = await this.state.storage.get<{ tokens: number; lastRefill: number; capacity: number; refillRate: number }>(`bucket:${key}`);
-    
+    let state = await this.state.storage.get<RateLimiterState>(storageKey);
+
     if (!state) {
       // Initialize new bucket
       state = {
-        tokens: 60, // default capacity
+        tokens: this.DEFAULT_CAPACITY,
         lastRefill: Date.now(),
-        capacity: 60,
-        refillRate: 1, // 1 token per second
+        capacity: this.DEFAULT_CAPACITY,
+        refillRate: this.DEFAULT_REFILL_RATE,
       };
     }
 
     // Refill tokens based on time elapsed
     const now = Date.now();
     const elapsedSeconds = (now - state.lastRefill) / 1000;
-    const tokensToAdd = elapsedSeconds * 1; // 1 token per second default
+    const tokensToAdd = elapsedSeconds * state.refillRate;
     state.tokens = Math.min(state.capacity, state.tokens + tokensToAdd);
     state.lastRefill = now;
 
     let allowed = false;
     let retryAfter: number | undefined;
 
-    if (state.tokens >= 1) {
-      state.tokens -= 1;
+    if (state.tokens >= tokens) {
+      state.tokens -= tokens;
       allowed = true;
     } else {
       // Calculate retry after
-      const tokensNeeded = 1 - state.tokens;
-      const secondsUntilReady = Math.ceil(tokensNeeded / 1); // 1 token per second
-      retryAfter = secondsNeeded;
+      const tokensNeeded = tokens - state.tokens;
+      const secondsUntilReady = Math.ceil(tokensNeeded / state.refillRate);
+      retryAfter = secondsUntilReady;
     }
 
     // Save updated state
-    await this.state.storage.put(`bucket:${key}`, state);
+    await this.state.storage.put(storageKey, state);
 
     const resetAt = Math.floor((Date.now() + (state.tokens * 1000)) / 1000);
 
@@ -299,4 +286,8 @@ function matchPath(pattern: string, path: string): boolean {
   return regex.test(path);
 }
 
-export { RateLimiter };
+/**
+ * Parallel SQLite-backed Durable Object class for Cloudflare Workers Free Tier
+ * (`new_sqlite_classes`). Keeps existing `RateLimiter` intact for zero-downtime migration.
+ */
+export class RateLimiterSQLite extends RateLimiter {}
